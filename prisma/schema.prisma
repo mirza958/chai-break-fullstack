@@ -1,0 +1,128 @@
+// Chai Break - database schema (MongoDB)
+// 5 models: User, Room, Task, FocusSession, Review
+//
+// relations:
+//   one-to-many : User -> Task, User -> FocusSession, User -> Review,
+//                 User (curator) -> Room, Room -> FocusSession, Room -> Review,
+//                 Task -> FocusSession
+//   many-to-many: User <-> Room  ("saved rooms", a user saves many rooms,
+//                 a room is saved by many users)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  CURATOR
+  ADMIN
+}
+
+enum RoomStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+
+  tasks        Task[]
+  sessions     FocusSession[]
+  reviews      Review[]
+  curatedRooms Room[]         @relation("CuratedRooms")
+
+  // many-to-many: the rooms this user saved
+  savedRoomIds String[] @db.ObjectId
+  savedRooms   Room[]   @relation("SavedRooms", fields: [savedRoomIds], references: [id])
+}
+
+// the main entity: a focus room = a mood + a pomodoro preset
+model Room {
+  id               String     @id @default(auto()) @map("_id") @db.ObjectId
+  slug             String     @unique
+  name             String
+  emoji            String
+  tagline          String
+  description      String
+  category         String // Study | Deep Work | Creative | Chill
+  focusMinutes     Int
+  breakMinutes     Int
+  longBreakMinutes Int
+  intensity        Int // 1 chill .. 3 beast mode
+  sounds           String[]
+  bestFor          String[]
+  image            String
+  status           RoomStatus @default(PENDING)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  curatorId String? @db.ObjectId
+  curator   User?   @relation("CuratedRooms", fields: [curatorId], references: [id], onDelete: SetNull)
+
+  savedByIds String[] @db.ObjectId
+  savedBy    User[]   @relation("SavedRooms", fields: [savedByIds], references: [id])
+
+  sessions FocusSession[]
+  reviews  Review[]
+
+  @@index([status, category])
+}
+
+model Task {
+  id                 String    @id @default(auto()) @map("_id") @db.ObjectId
+  title              String
+  tag                String // Study | Assignment | Project | Personal
+  priority           String // low | medium | high
+  estimatedPomodoros Int
+  completedPomodoros Int       @default(0)
+  done               Boolean   @default(false)
+  dueDate            DateTime?
+  createdAt          DateTime  @default(now())
+
+  userId   String         @db.ObjectId
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions FocusSession[]
+
+  @@index([userId])
+}
+
+// one finished pomodoro
+model FocusSession {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  minutes     Int
+  completedAt DateTime @default(now())
+
+  userId String  @db.ObjectId
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roomId String  @db.ObjectId
+  room   Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  taskId String? @db.ObjectId
+  task   Task?   @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([userId, completedAt])
+}
+
+model Review {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  rating    Int // 1..5
+  comment   String
+  createdAt DateTime @default(now())
+
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roomId String @db.ObjectId
+  room   Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roomId]) // one review per user per room
+}
