@@ -143,7 +143,7 @@ docs/chai-break.postman_collection.json   API collection
 
 - GitHub: https://github.com/mirza958/chai-break-fullstack
 - Live (Vercel): https://chai-break-fullstack.vercel.app
-- Video: ____
+- Video: https://drive.google.com/drive/folders/1_crbOgge_Ak4pyrKW4biXwISaIw6RQOb?usp=sharing
 
 ## AI tools used
 
