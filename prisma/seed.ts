@@ -14,6 +14,12 @@ const daysFromNow = (d: number, hour = 16) => {
 };
 
 async function main() {
+  // On Vercel builds (SEED_ON_BUILD=1) only seed an empty database,
+  // so a redeploy never wipes accounts or data made during the demo.
+  if (process.env.SEED_ON_BUILD === "1" && (await prisma.user.count()) > 0) {
+    console.log("🌱 database already has data, skipping seed");
+    return;
+  }
   console.log("🧹 clearing old data...");
   await prisma.review.deleteMany();
   await prisma.focusSession.deleteMany();
