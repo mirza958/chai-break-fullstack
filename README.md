@@ -141,7 +141,8 @@ docs/chai-break.postman_collection.json   API collection
 
 ## Links
 
-- GitHub: https://github.com/mirza958/chai-break
+- GitHub: https://github.com/mirza958/chai-break-fullstack
+- Live (Vercel): https://chai-break-fullstack.vercel.app
 - Video: ____
 
 ## AI tools used
